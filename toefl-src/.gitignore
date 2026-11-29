@@ -1,0 +1,4 @@
+audio/tts/
+lectures/tmp/
+__pycache__/
+*.pyc
