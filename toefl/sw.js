@@ -1,5 +1,5 @@
 /* 토플 스터디 2026 service worker */
-const V = 'v1';
+const V = 'v2';
 const CORE = 'core-' + V, STATIC = 'static-v1';
 const PRECACHE = ['./', 'index.html', 'bank.json', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 self.addEventListener('install', e => {
@@ -15,7 +15,8 @@ self.addEventListener('fetch', e => {
   if (u.origin !== self.location.origin) return;
   const p = u.pathname;
   if (p.includes('/models/')) return; // the speech model caches itself
-  if (/\/(audio|lib|icons)\//.test(p)) {
+  if (p.includes('/lectures/') && p.endsWith('.mp4')) return; // videos stream from the network (range requests)
+  if (/\/(audio|lib|icons|lectures)\//.test(p)) {
     // cache-first for large static files
     e.respondWith(caches.open(STATIC).then(async c => {
       const hit = await c.match(req);

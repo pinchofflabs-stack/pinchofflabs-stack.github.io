@@ -200,6 +200,24 @@ body.focus .toast{bottom:calc(96px + var(--safe-b))}
 .modal>div{background:var(--surface);border-radius:22px;padding:22px;max-width:480px;width:100%;margin-bottom:var(--safe-b);max-height:88vh;overflow:auto}
 @media(min-width:600px){.modal{place-items:center}}
 .empty{text-align:center;padding:40px 16px;color:var(--muted)}
+.lec{display:flex;align-items:center;gap:14px;padding:12px 14px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r);box-shadow:var(--shadow);margin-bottom:12px;color:inherit}
+.lec:active{background:var(--surface2)}
+.lec img{width:54px;height:96px;object-fit:cover;border-radius:8px;flex:none;background:var(--surface2);border:1px solid var(--border)}
+.lec .t{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.lec .t b{display:flex;align-items:center;gap:6px;font-size:1rem}
+.lec .t small{color:var(--muted);font-size:.8125rem;line-height:1.4}
+.lec.ban{background:var(--primary-soft);border-color:transparent;box-shadow:none}
+.lec.ban .bi{display:inline-grid;place-items:center;width:44px;height:44px;border-radius:12px;background:var(--primary);color:var(--on-primary);flex:none}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.lt{display:flex;flex-direction:column;gap:6px;color:inherit}
+.lt .pv{position:relative;display:block;aspect-ratio:9/16;border-radius:12px;overflow:hidden;background:var(--surface2);border:1px solid var(--border)}
+.lt img{width:100%;height:100%;object-fit:cover;display:block}
+.lt .dur{position:absolute;right:6px;bottom:6px;background:rgba(15,23,42,.82);color:#fff;font-size:.75rem;font-weight:700;padding:2px 7px;border-radius:6px}
+.lt .seen{position:absolute;left:6px;top:6px;display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--ok);color:#fff}
+.lt b{font-size:.875rem;line-height:1.35}
+.vwrap{background:#0F172A;border-radius:var(--r);overflow:hidden;margin:4px 0 10px}
+.vwrap video{display:block;height:min(calc(100dvh - 230px),calc((100vw - 32px)*16/9),1280px);aspect-ratio:9/16;max-width:100%;margin:0 auto;background:#0F172A}
+.vmsg{display:none;padding:14px 16px;color:#fff;font-size:.9375rem;text-align:center}
 .empty .ic{color:var(--primary);margin-bottom:8px}
 .rep .big{font-size:4rem;font-weight:800;line-height:1;color:var(--primary);letter-spacing:-.02em}
 .kv{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid var(--border)}
@@ -463,11 +481,11 @@ $$('.tabbar button').forEach(b=>b.onclick=()=>nav(b.dataset.tab));
 function render(){if(!B)return;if(REC)REC.stop();stopAll();clearTimers();if(listening&&DICT)DICT.stop().catch(()=>{});const h=curHash();const p=h.split('-');const v=p[0];
  $('#app').className='';actions('');
  if(MK&&MK.active){if(v!=='mock'){location.hash='mock';return}return mockStep()}
- setTab(ROOTS.includes(v)?v:(v==='type'||v==='item'?'practice':v==='report'?'mock':v==='study'?'vocab':v==='wrong'||v==='witem'||v==='tutor'?'':''));
+ setTab(ROOTS.includes(v)?v:(v==='type'||v==='item'||v==='lec'||v==='lectures'?'practice':v==='report'?'mock':v==='study'?'vocab':v==='wrong'||v==='witem'||v==='tutor'?'':''));
  try{
  if(v==='home')home();else if(v==='practice')practice();else if(v==='type'&&TYPES[p[1]])typeList(p[1]);else if(v==='item'&&TYPES[p[1]]&&get(p[2]))itemView(p[1],p[2]);
  else if(v==='mock')mockHome();else if(v==='report'&&ST.mocks[+p[1]])showReport(ST.mocks[+p[1]]);else if(v==='vocab')vocab();else if(v==='study')studyVocab();
- else if(v==='records')records();else if(v==='wrong')wrongList();else if(v==='witem')wrongItem(+p[1]);else if(v==='tutor')tutor();else{location.hash='home';return}
+ else if(v==='lectures')lectures();else if(v==='lec'&&TYPES[p[1]]&&LEC[p[1]])lecView(p[1]);else if(v==='records')records();else if(v==='wrong')wrongList();else if(v==='witem')wrongItem(+p[1]);else if(v==='tutor')tutor();else{location.hash='home';return}
  }catch(e){console.error(e);$('#app').innerHTML=`<div class="empty">화면을 여는 중 문제가 생겼어요.<br><button class="btn" onclick="location.hash='home'">홈으로</button></div>`}
  window.scrollTo(0,0)}
 window.addEventListener('hashchange',render);
@@ -502,19 +520,41 @@ async function goalEdit(){const g=ST.goal||{band:4.5,date:addDays(today(),60),mi
 
 /* ================= PRACTICE ================= */
 function practice(){bar({big:1,title:'유형별 연습',sub:'2026 새 형식 12개 유형 · 모의고사 문제는 따로 보관돼요'});
- $('#app').innerHTML=['R','L','W','S'].map(k=>`<h2>${secIcon(k,20)} ${SEC[k].ko}</h2><div class="g2">${Object.keys(TYPES).filter(t=>TYPES[t].sec===k).map(t=>{const b=ST.by[t];const its=items(t);const done=its.filter(x=>ST.att[x.id]).length;const pct=its.length?Math.round(done/its.length*100):0;
+ $('#app').innerHTML=`<a class="lec ban" href="#lectures"><span class="bi">${ic('video',24)}</span><span class="t"><b>유형별 영상 강의 12편</b><small>처음 보는 유형은 2분 강의부터 보고 풀어 보세요 · ${lecDone()}/12 시청</small></span><span class="chev">${ic('chev')}</span></a>`+['R','L','W','S'].map(k=>`<h2>${secIcon(k,20)} ${SEC[k].ko}</h2><div class="g2">${Object.keys(TYPES).filter(t=>TYPES[t].sec===k).map(t=>{const b=ST.by[t];const its=items(t);const done=its.filter(x=>ST.att[x.id]).length;const pct=its.length?Math.round(done/its.length*100):0;
   return `<a class="tile" href="#type-${t}"><b>${TYPES[t].ko}</b><span class="en">${TYPES[t].en}</span><span class="foot"><span class="row sb nw"><span>${done}/${its.length}세트</span>${b&&b.n&&!['em','ad','iv'].includes(t)?`<span>정답률 ${Math.round(b.ok/b.n*100)}%</span>`:''}</span><span class="bar"><i style="width:${pct}%;background:var(--c-${k})"></i></span></span></a>`}).join('')}</div>`).join('')+
  `<h2>${ic('alert',20)} 복습</h2><ul class="list"><li><a class="li" href="#wrong"><span class="t"><b>오답노트</b><small>틀린 문제 ${Object.keys(ST.wrong).length}개 · 맞히면 빠져요</small></span><span class="chev">${ic('chev')}</span></a></li><li><a class="li" href="#tutor"><span class="t"><b>AI 튜터</b><small>${S?'풀이, 문법, 공부 계획을 물어보세요':'API 키를 넣으면 쓸 수 있어요'}</small></span><span class="chev">${ic('chev')}</span></a></li></ul>`;
  }
 function typeList(t){const its=items(t);const nx=nextItem(t);const sec=TYPES[t].sec;
  bar({back:'practice',title:TYPES[t].ko,sub:TYPES[t].en});
- $('#app').innerHTML=`${nx?`<a class="btn pri block" href="#item-${t}-${nx.id}" style="margin:4px 0 14px">${ic('play')} ${ST.att[nx.id]?'다시 풀기':'이어서 풀기'}: ${esc(titleOf(t,nx).slice(0,28))}</a>`:''}
+ $('#app').innerHTML=`${LEC[t]&&!lecSeen(t)?lecCard(t):''}${nx?`<a class="btn pri block" href="#item-${t}-${nx.id}" style="margin:4px 0 14px">${ic('play')} ${ST.att[nx.id]?'다시 풀기':'이어서 풀기'}: ${esc(titleOf(t,nx).slice(0,28))}</a>`:''}
  <details class="card"><summary>${ic('bulb')} 공략법${TEMPLATE[t]?'과 답안 템플릿':''}</summary><ul class="sm" style="padding-left:20px;margin:6px 0 0">${LESSON[t].map(x=>`<li style="margin-bottom:6px">${esc(x)}</li>`).join('')}</ul>${TEMPLATE[t]?`<pre class="passage sm card tint" style="font-family:inherit;margin:10px 0 0">${esc(TEMPLATE[t])}</pre>`:''}</details>
+ ${LEC[t]&&lecSeen(t)?lecCard(t):''}
  <h2>문제 ${its.length}세트</h2><ul class="list">${its.map((it,i)=>{const a=ST.att[it.id];const lv=LVL[it.lvl||'m'];
   return `<li class="${a?'done':''}"><a class="li" href="#item-${t}-${esc(it.id)}"><span class="check">${ic('check',16)}</span><span class="t"><b>${i+1}. ${esc(titleOf(t,it))}</b><small>${it.lvl?`<span class="chip ${lv[1]}">${lv[0]}</span>`:''}${it.gen?'<span class="chip p">AI 생성</span>':''}${a?`<span class="chip ${a.s>=.7?'e':'h'}">${['em','ad','iv'].includes(t)?'완료':Math.round(a.s*100)+'%'}</span>`:''}</small></span><span class="chev">${ic('chev')}</span></a></li>`}).join('')}</ul>
  ${GEN[t]?`<button class="btn soft block" id="gen" style="margin-top:14px">${ic('spark')} AI로 새 문제 만들기</button><p class="xs muted" id="genst" style="margin-top:6px"></p>`:''}
  ${AUDIO_T.includes(t)?`<p class="xs muted" style="margin-top:14px">모든 듣기·말하기 문제는 원어민 음성 파일로 재생돼요.</p>`:''}`;
  if($('#gen'))$('#gen').onclick=()=>genItem(t)}
+/* ================= LECTURES ================= */
+const LEC={cw:127,dl:113,ap:131,lcr:134,conv:137,ann:97,talk:161,bs:119,em:136,ad:105,lr:90,iv:118};
+const LEC_ORDER=Object.keys(TYPES).filter(t=>LEC[t]);
+const lecLen=s=>`${Math.floor(s/60)}분${s%60?` ${s%60}초`:''}`;
+function lecSeen(t){return !!(ST.lec&&ST.lec[t])}
+function lecDone(){return LEC_ORDER.filter(lecSeen).length}
+function lecCard(t){return `<a class="lec" href="#lec-${t}"><img src="lectures/${t}.jpg" alt="" loading="lazy" width="54" height="96"><span class="t"><b>${ic('video',18)} 영상 강의 보기</b><small>${esc(TYPES[t].ko)} 푸는 법 · ${lecLen(LEC[t])}${lecSeen(t)?' · 시청 완료':''}</small></span><span class="chev">${ic('chev')}</span></a>`}
+function lectures(){bar({back:'practice',title:'유형별 영상 강의',sub:`12편 · ${lecDone()}/12 시청`});
+ $('#app').innerHTML=`<p class="sm muted" style="margin:4px 0 0">한 편에 2분 안팎이에요. 한국어 설명은 화면 자막으로, 영어 예문은 원어민 음성으로 나와요. 소리를 켜고 보세요.</p>`+
+ ['R','L','W','S'].map(k=>`<h2>${secIcon(k,20)} ${SEC[k].ko}</h2><div class="g3">${LEC_ORDER.filter(t=>TYPES[t].sec===k).map(t=>`<a class="lt" href="#lec-${t}" aria-label="${esc(TYPES[t].ko)} 강의 ${lecLen(LEC[t])}${lecSeen(t)?', 시청 완료':''}"><span class="pv"><img src="lectures/${t}.jpg" alt="" loading="lazy">${lecSeen(t)?`<span class="seen">${ic('check',16)}</span>`:''}<span class="dur">${mmss(LEC[t])}</span></span><b>${esc(TYPES[t].ko)}</b></a>`).join('')}</div>`).join('')}
+function lecView(t){const i=LEC_ORDER.indexOf(t),prev=LEC_ORDER[i-1],next=LEC_ORDER[i+1];
+ bar({back:'lectures',title:TYPES[t].ko,sub:`영상 강의 ${i+1}/${LEC_ORDER.length} · ${lecLen(LEC[t])}`});
+ $('#app').innerHTML=`<div class="vwrap"><video id="lv" controls playsinline preload="metadata" poster="lectures/${t}.jpg" src="lectures/${t}.mp4"></video><p class="vmsg" id="vmsg">영상을 불러오지 못했어요. 인터넷에 연결된 상태에서 다시 열어 주세요.</p></div>
+ <div class="card"><b>${ic('bulb')} 핵심 요약</b><ul class="sm" style="padding-left:20px;margin:8px 0 0">${LESSON[t].map(x=>`<li style="margin-bottom:6px">${esc(x)}</li>`).join('')}</ul></div>
+ ${next?`<a class="lec" href="#lec-${next}"><img src="lectures/${next}.jpg" alt="" loading="lazy" width="54" height="96"><span class="t"><b>다음 강의</b><small>${esc(TYPES[next].ko)} · ${lecLen(LEC[next])}</small></span><span class="chev">${ic('chev')}</span></a>`:''}`;
+ actions(`<button class="btn narrow" id="lp" ${prev?'':'disabled'} aria-label="이전 강의">${ic('back')}</button><a class="btn pri" href="#type-${t}">이 유형 연습하기 ${ic('chev')}</a>`);
+ $('#lp').onclick=()=>prev&&nav(`lec-${prev}`);
+ const v=$('#lv');const mark=()=>{if(!lecSeen(t)){ST.lec=ST.lec||{};ST.lec[t]=today();save()}};
+ v.addEventListener('timeupdate',()=>{if(v.duration&&v.currentTime/v.duration>.9)mark()});
+ v.addEventListener('ended',()=>{mark();toast(next?'다 봤어요. 이제 이 유형을 직접 풀어 보세요.':'12편을 모두 봤어요.')});
+ v.addEventListener('error',()=>{v.style.display='none';$('#vmsg').style.display='block'})}
 function itemView(t,id){const its=items(t).map(x=>x.id);let i=its.indexOf(id);const it=get(id);const inList=i>=0;
  bar({back:`type-${t}`,title:TYPES[t].ko,sub:inList?`${i+1} / ${its.length}`:(mockOf(id)?'모의고사 문제':'')});
  if(['dl','ap'].includes(t))$('#app').className='wide';
